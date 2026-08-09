@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>머니 챌린지: 살인마 게임</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#120a17">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div id="langToggle" class="lang-toggle">
+  <button id="btnLangKo" class="lang-btn">한국어</button><button id="btnLangEn" class="lang-btn">EN</button>
+</div>
+
+<div id="infoModalOverlay" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 data-i18n="roleGuideTitle">직업 안내</h3>
+      <button id="btnCloseInfo" class="btn small">✕</button>
+    </div>
+    <div id="roleGuideList" class="role-guide-list"></div>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- 재접속 중 -->
+  <section id="screen-reconnecting" class="screen">
+    <h1 data-i18n="appTitle">🔪 살인마 게임</h1>
+    <p class="sub" data-i18n="reconnecting">이전 접속 정보를 확인하고 있어요...</p>
+  </section>
+
+  <!-- 시작 화면 -->
+  <section id="screen-start" class="screen active">
+    <h1 data-i18n="appTitle">🔪 살인마 게임</h1>
+    <p class="sub" data-i18n="appSubtitle">12인 추리 게임 · 머니 챌린지</p>
+    <div class="card">
+      <input id="nameInput" type="text" data-i18n-ph="namePlaceholder" placeholder="닉네임을 입력하세요" maxlength="10">
+      <button id="btnCreate" class="btn primary" data-i18n="createBtn">방 만들기 (진행자)</button>
+      <div class="divider" data-i18n="or">또는</div>
+      <input id="codeInput" type="text" data-i18n-ph="codePlaceholder" placeholder="참가 코드 입력" maxlength="5" style="text-transform:uppercase">
+      <button id="btnJoin" class="btn" data-i18n="joinBtn">참가하기</button>
+    </div>
+    <p id="startError" class="error"></p>
+    <p class="sub"><a id="btnReset" href="#" style="color:#6b5675" data-i18n="resetLink">저장된 접속 정보 초기화</a></p>
+  </section>
+
+  <!-- 로비 -->
+  <section id="screen-lobby" class="screen">
+    <h2 data-i18n="lobbyTitle">대기실</h2>
+    <button class="btn-info" title="Role Guide">ℹ️</button>
+    <div class="code-box"><span data-i18n="lobbyCodeLabel">참가 코드</span> <span id="lobbyCode">-----</span></div>
+    <p class="sub" data-i18n="lobbyShareHint">이 코드를 다른 11명에게 공유하세요</p>
+    <ul id="lobbyList" class="player-list"></ul>
+    <p id="lobbyCount" class="sub"></p>
+    <button id="btnStart" class="btn primary hidden" data-i18n="startBtn">게임 시작 (12명 필요)</button>
+    <p id="lobbyHint" class="sub"></p>
+  </section>
+
+  <!-- 직업 확인 -->
+  <section id="screen-role" class="screen">
+    <div class="card role-card">
+      <div id="roleFaction" class="faction-badge"></div>
+      <h2 id="roleName">-</h2>
+      <p id="roleInfo" class="role-info"></p>
+      <div id="roleTeammates" class="teammates"></div>
+    </div>
+    <button id="btnRoleOk" class="btn primary" data-i18n="roleConfirmBtn">확인했습니다</button>
+  </section>
+
+  <!-- 메인 게임 화면 -->
+  <section id="screen-game" class="screen">
+    <header id="topbar">
+      <div id="roundLabel">라운드 1</div>
+      <div id="phaseLabel" class="phase-day">☀️ 낮</div>
+      <button class="btn-info" title="Role Guide">ℹ️</button>
+    </header>
+
+    <div id="myBadge" class="my-badge"></div>
+
+    <div id="panel-day" class="panel">
+      <h3 data-i18n="dayTitle">낮 단계</h3>
+      <div id="deathAnnounce" class="announce"></div>
+      <div id="arrestAnnounce" class="announce arrest"></div>
+      <div id="jailAnnounce" class="announce jail"></div>
+
+      <div id="roleActions" class="role-actions"></div>
+
+      <div id="hostControls" class="hidden">
+        <button id="btnStartNight" class="btn primary" data-i18n="startNightBtn">🌙 밤 단계로 전환</button>
+      </div>
+    </div>
+
+    <div id="panel-night" class="panel">
+      <h3 data-i18n="nightTitle">🌙 밤 단계 — 이동할 방을 선택하세요</h3>
+      <p id="jailedNotice" class="sub hidden" data-i18n="jailedNotice">감옥에 수감되어 이번 밤은 대기합니다.</p>
+      <p id="roomWarning" class="sub warn hidden"></p>
+      <div id="roomCards" class="room-cards"></div>
+      <p id="nightWait" class="sub" data-i18n="nightWaitDefault">모든 인원이 선택하면 자동으로 결과가 공개됩니다.</p>
+      <div id="hostNightControls" class="hidden">
+        <button id="btnForceResolve" class="btn" data-i18n="forceResolveBtn">⏱ 강제로 결과 공개 (미선택자 랜덤 처리)</button>
+      </div>
+    </div>
+
+    <div id="panel-vote" class="panel">
+      <h3 data-i18n="voteTitle">🗳 최종 투표</h3>
+      <p class="sub" data-i18n="voteSub">살인마로 의심되는 사람을 지목하세요.</p>
+      <div id="voteList" class="player-list voteable"></div>
+      <p id="voteConfirm" class="sub" style="color:#4caf7d"></p>
+      <div id="hostVoteControls" class="hidden">
+        <button id="btnResolveVote" class="btn primary" data-i18n="resolveVoteBtn">투표 집계 및 결과 발표</button>
+      </div>
+    </div>
+
+    <div id="panel-eliminated" class="panel">
+      <h3 id="eliminatedTitle" data-i18n="eliminatedTitle">🚫 게임에서 제외됨</h3>
+      <p id="eliminatedReason" class="sub"></p>
+      <p class="sub" data-i18n="eliminatedNote">더 이상 행동할 수 없습니다. 게임이 끝날 때까지 지켜봐주세요.</p>
+    </div>
+
+    <div id="panel-end" class="panel">
+      <h3 data-i18n="endTitle">🏁 게임 종료</h3>
+      <div id="resultBanner"></div>
+      <div id="resultList" class="player-list"></div>
+      <div id="hostRestartControls" class="hidden">
+        <button id="btnRestart" class="btn primary" data-i18n="restartBtn">🔄 같은 인원으로 새 게임 시작</button>
+      </div>
+      <p class="sub"><a id="btnLeaveGame" href="#" style="color:#6b5675" data-i18n="leaveGameLink">이 게임 나가기 (처음 화면으로)</a></p>
+    </div>
+
+    <div id="publicLogBox" class="log-box">
+      <h4 data-i18n="publicLogTitle">📢 전체 공지 기록</h4>
+      <div id="publicLog" class="private-log"></div>
+    </div>
+    <div id="privateLogBox" class="log-box">
+      <h4 data-i18n="privateLogTitle">🔒 나에게만 보이는 알림</h4>
+      <div id="privateLog" class="private-log"></div>
+    </div>
+    <details id="rosterBox">
+      <summary data-i18n="rosterSummary">전체 플레이어 상태 보기</summary>
+      <ul id="roster" class="player-list"></ul>
+    </details>
+  </section>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
